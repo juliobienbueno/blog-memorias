@@ -176,7 +176,15 @@ d.addEventListener('click',e=>{if(e.target===d)d.close();});})();</script>`,
       dateModified:c.actualizado||undefined,keywords:c.tema||undefined,isPartOf:{"@type":"WebSite",name:CFG.titulo,url:URL_SITIO||undefined},
       datePublished:fechaISO,articleSection:c.tema||undefined,inLanguage:"es-CL",wordCount:(c.texto||'').split(/\s+/).length,
       publisher:{"@type":"Organization",name:CFG.titulo},mainEntityOfPage:URL_SITIO?`${URL_SITIO}/${urlCol(c)}`:undefined};
-    const cuerpoHtml=(c.cuerpo||[]).map(b=>b.tipo==='h'?`<h2>${b.html}</h2>`:b.tipo==='nota'?`<aside class="nota">${b.html}</aside>`:b.tipo==='cita'?`<blockquote>${b.html}</blockquote>`:`<p>${b.html}</p>`).join('\n');
+    // Una cita o nota de varios párrafos (mismo "grupo") va en un solo recuadro, con un <p> por párrafo.
+    const bloques=[];
+    for(const b of c.cuerpo||[]){
+      const prev=bloques[bloques.length-1];
+      if(b.grupo!=null&&prev&&prev.tipo===b.tipo&&prev.grupo===b.grupo)prev.html.push(b.html);
+      else bloques.push({tipo:b.tipo,grupo:b.grupo,html:[b.html]});
+    }
+    const dentro=b=>b.html.length>1?b.html.map(h=>`<p>${h}</p>`).join(''):b.html[0];
+    const cuerpoHtml=bloques.map(b=>b.tipo==='h'?`<h2>${b.html[0]}</h2>`:b.tipo==='nota'?`<aside class="nota">${dentro(b)}</aside>`:b.tipo==='cita'?`<blockquote>${dentro(b)}</blockquote>`:`<p>${b.html[0]}</p>`).join('\n');
     escribir(urlCol(c),pagina({ruta:urlCol(c),titulo:c.titulo,tituloCompleto:`${c.titulo} · ${CFG.autor} | ${CFG.titulo}`,tipo:'article',descripcion:recorte(c.resumen,160),
       extraHead:`<meta property="og:type" content="article">\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`,
       cuerpo:`

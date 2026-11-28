@@ -64,7 +64,8 @@ En el panel → **Ajustes** → **Cargar respaldo…** → elige el archivo `dat
 
 Marcas en el texto de una columna:
 - Una línea en blanco separa párrafos.
-- `## Texto` → intertítulo · `> Texto` → cita · `!! Texto` → nota en rojo
+- `## Texto` → intertítulo · `> Texto` → cita · `!! Texto` → nota en rojo (un párrafo)
+- Cita de varios párrafos: `>` al comienzo del primero y `<` al final del último · Nota de varios párrafos: `!!` al comienzo y `!!` al final
 - `*texto*` → cursiva · `**texto**` → negrita
 
 ### Cómo tiene que venir el Word

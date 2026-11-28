@@ -269,3 +269,6 @@ main:has(.contacto-pag)+.site-foot{margin-top:18px}
 .todas a{font-weight:700}
 .todas a:hover{color:var(--stamp)}
 .todas .tag{font-size:11px;margin-left:.4em}
+/* Citas y notas de varios párrafos */
+.columna .cuerpo blockquote p,.columna .cuerpo .nota p{margin:0 0 .8em}
+.columna .cuerpo blockquote p:last-child,.columna .cuerpo .nota p:last-child{margin-bottom:0}
