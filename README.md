@@ -64,9 +64,8 @@ En el panel → **Ajustes** → **Cargar respaldo…** → elige el archivo `dat
 
 Marcas en el texto de una columna:
 - Una línea en blanco separa párrafos.
-- `## Texto` → intertítulo · `> Texto` → cita · `!! Texto` → nota en rojo (un párrafo)
-- Cita de varios párrafos: `>` al comienzo del primero y `<` al final del último · Nota de varios párrafos: `!!` al comienzo y `!!` al final
-- `*texto*` → cursiva · `**texto**` → negrita
+- Todas las marcas se abren y se cierran: `## Texto ##` → intertítulo · `> Texto <` → cita · `!! Texto !!` → nota en rojo · `*texto*` → cursiva · `**texto**` → negrita
+- Cita, nota, cursiva y negrita pueden abarcar varios párrafos: se abre al comienzo del primero y se cierra al final del último.
 
 ### Cómo tiene que venir el Word
 1. **Título**: primer párrafo, en negrita.

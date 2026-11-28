@@ -105,7 +105,7 @@ td.acc{white-space:nowrap}td.acc .btn+.btn{margin-left:8px}
 .campo{display:flex;flex-direction:column;gap:6px}
 .campo+.campo{margin-top:18px}
 .campo label{font:700 14px "Old Standard TT",Georgia,serif;letter-spacing:.04em;text-transform:uppercase}
-.campo .desc{font-size:12.5px;color:var(--grey);margin-top:-2px}
+.campo .desc{font-size:12.5px;color:var(--grey);margin-top:-2px}.guia .desc{display:block;font-size:12.5px;color:var(--grey);margin:8px 0 0;line-height:1.4}
 .campo input,.campo textarea{width:100%;padding:12px 14px;border:2px solid var(--ink);background:var(--field);color:var(--ink);font:17px/1.6 "Libre Baskerville",Georgia,serif;resize:vertical}
 .campo input:focus,.campo textarea:focus{outline:3px solid var(--stamp);outline-offset:1px}
 #e-titulo{font:700 26px/1.25 "Old Standard TT",Georgia,serif}
@@ -386,14 +386,13 @@ dialog .fila.izq{justify-content:flex-start;flex-wrap:wrap}
         <div class="guia">
           <h3>Marcas en el texto</h3>
           <dl>
-            <dt>## Texto</dt><dd>Intertítulo</dd>
-            <dt>&gt; Texto</dt><dd>Cita destacada (un párrafo)</dd>
-            <dt>&gt; Texto … Texto &lt;</dt><dd>Cita de varios párrafos: abre con &gt; y cierra con &lt; al final del último</dd>
-            <dt>!! Texto</dt><dd>Nota en rojo dentro del texto (un párrafo)</dd>
-            <dt>!! Texto … Texto !!</dt><dd>Nota de varios párrafos: abre y cierra con !!</dd>
-            <dt>*texto*</dt><dd><em>cursiva</em> (puede abarcar varios párrafos: abre con * y cierra con *)</dd>
-            <dt>**texto**</dt><dd><strong>negrita</strong> (igual, puede abarcar varios párrafos)</dd>
+            <dt>## Texto ##</dt><dd>Intertítulo</dd>
+            <dt>&gt; Texto &lt;</dt><dd>Cita destacada</dd>
+            <dt>!! Texto !!</dt><dd>Nota en rojo dentro del texto</dd>
+            <dt>*texto*</dt><dd><em>cursiva</em></dd>
+            <dt>**texto**</dt><dd><strong>negrita</strong></dd>
           </dl>
+          <p class="desc">Todas se abren y se cierran. Pueden abarcar varios párrafos: abre al comienzo del primero y cierra al final del último.</p>
         </div>
         <p class="origen" id="ed-origen"></p>
       </aside>
