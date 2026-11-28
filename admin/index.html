@@ -39,7 +39,8 @@ a{color:inherit}
 
 .log{list-style:none;margin:14px 0 0;padding:0;font-size:14px}
 .log li{padding:8px 12px;border-left:4px solid var(--grey);background:var(--paper2);margin-top:6px}
-.log li.ok{border-color:var(--ok)}.log li.aviso{border-color:var(--warn)}.log li.error{border-color:var(--stamp)}
+.log li.ok{border-color:var(--ok)}.log li.duda{border-color:var(--warn);background:#fff8e6}.log li.omitida{opacity:.7}
+.log li .opciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.rep{margin:8px 0 0;text-align:right}.btn.sec{background:transparent}.log li.aviso{border-color:var(--warn)}.log li.error{border-color:var(--stamp)}
 .log small{display:block;color:var(--grey)}
 
 .barra{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:40px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--ink)}
@@ -250,7 +251,7 @@ dialog .fila.izq{justify-content:flex-start;flex-wrap:wrap}
       <input id="a-correo" type="email" autocomplete="username" required>
       <label for="a-clave">Contraseña</label>
       <input id="a-clave" type="password" autocomplete="current-password" required>
-      <label class="recordar"><input id="a-recordar" type="checkbox" checked> Mantener la sesión abierta en este equipo</label>
+      <label class="recordar"><input id="a-recordar" type="checkbox" checked> Mantener la sesión abierta en este equipo (hasta 30 días)</label>
       <p class="ayuda-recordar">Desmárcalo si el computador o el celular no es tuyo.</p>
       <button class="btn osc ancho" type="submit" id="a-boton">Entrar</button>
       <p class="msg" id="a-msg" role="alert"></p>
@@ -289,6 +290,7 @@ dialog .fila.izq{justify-content:flex-start;flex-wrap:wrap}
       <span>o haz clic para elegirlos · puedes cargar varios a la vez (.docx)</span>
       <input type="file" id="archivo" accept=".docx,.doc" multiple>
     </label>
+    <p class="rep"><button type="button" class="btn chico sec" id="revisar-rep">Revisar si hay columnas repetidas</button></p>
     <ul class="log" id="log"></ul>
 
     <div class="barra">

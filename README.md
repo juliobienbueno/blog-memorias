@@ -45,7 +45,10 @@ En el panel → **Ajustes** → **Cargar respaldo…** → elige el archivo `dat
 
 ## Uso diario (panel `/admin/`)
 
-- **Cargar columnas**: arrastra los Word (.docx) al recuadro. Si ya existe una columna con el mismo título, se actualiza.
+- **Cargar columnas**: arrastra los Word (.docx) al recuadro. Antes de guardar, el panel compara el texto con todas las columnas del sitio:
+  - si **coincide con otra columna** (aunque tenga otro título), pregunta: *No subir* o *Subir igual*.
+  - si **ya existe una con el mismo título**, pregunta: *Dejar la que está* o *Reemplazar con este Word* (y avisa si la existente fue corregida en el panel).
+  - El botón **Revisar si hay columnas repetidas** busca pares repetidos entre las que ya están publicadas.
 - **Editar**: título, bajada, fecha, tema, epígrafe, nota del autor y texto completo. Guarda con el botón o **Ctrl+S**.
 - **Fecha y tema**: se pueden corregir directo en la lista.
 - **Quitar** una columna.
@@ -81,7 +84,13 @@ Los .doc antiguos no se leen: ábrelos en Word → *Guardar como → .docx*.
 - Solo los usuarios creados en Supabase pueden entrar al panel. El registro público está desactivado.
 - Aunque alguien encuentre la dirección `/admin/`, sin usuario y contraseña no puede cambiar nada: la base de datos rechaza cualquier escritura sin sesión (reglas de acceso en `supabase/esquema.sql`).
 - La clave que aparece en `sitio.config.json` es la **publicable** de Supabase: está hecha para ir en páginas públicas y solo permite leer. **Nunca** pongas en este proyecto la clave *secret / service_role*.
-- La sesión se cierra al cerrar la pestaña.
+- La sesión se cierra al cerrar la pestaña. Si se marca **Mantener la sesión abierta en este equipo**, sigue abierta hasta 30 días desde que se entró con la contraseña; después hay que volver a entrar.
+
+## Google (SEO)
+
+El sitio genera solo: `sitemap.xml` (con la fecha de cada cambio), `robots.txt`, datos estructurados (Article, autor), imagen para compartir, una página **Todas las columnas** (`todas.html`, enlazada en el pie) y, en cada columna, enlaces a columnas relacionadas.
+
+Para que Google lo indexe: en **Google Search Console** agrega la propiedad `caminoalandar.cl` (verificación por DNS en el proveedor del dominio, o con la etiqueta HTML: copia el código de `content="…"` en `googleVerificacion` de `sitio.config.json`) y envía `https://www.caminoalandar.cl/sitemap.xml` en **Sitemaps**.
 
 ## Textos y ajustes del sitio
 

@@ -256,3 +256,16 @@ main:has(.contacto-pag)+.site-foot{margin-top:18px}
 .paginas button:disabled{opacity:.35;cursor:default}
 .paginas .puntos{align-self:center;padding:0 2px;color:var(--grey)}
 @media (max-width:560px){.buscar-form{flex-basis:100%;max-width:none}.paginas>button{flex:1}.paginas .nums{order:-1;flex-basis:100%}}
+/* Columnas relacionadas y página "Todas las columnas" */
+.relacionadas{max-width:680px;margin:36px auto 0;width:100%;padding-top:14px;border-top:1px solid var(--ink)}
+.relacionadas h2{font:700 15px "Old Standard TT",Georgia,serif;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
+.relacionadas ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.relacionadas a{font:700 17px "Old Standard TT",Georgia,serif}
+.relacionadas a:hover{color:var(--stamp)}
+.relacionadas span{color:var(--grey);font-size:13px;margin-left:.3em}
+.todas section{margin-top:22px}
+.todas h2{font:700 20px "Old Standard TT",Georgia,serif;border-bottom:1px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.todas ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.todas a{font-weight:700}
+.todas a:hover{color:var(--stamp)}
+.todas .tag{font-size:11px;margin-left:.4em}

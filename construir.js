@@ -24,7 +24,7 @@ async function traerColumnas(CFG){
   const url=(process.env.SUPABASE_URL||CFG.supabaseUrl||'').replace(/\/$/,'');
   const clave=process.env.SUPABASE_KEY||CFG.supabaseKey;
   if(!url||!clave)throw new Error('Falta supabaseUrl o supabaseKey en sitio.config.json');
-  const campos='id,titulo,bajada,fecha,anio,mes,tema,notas,epigrafe,cuerpo,texto';
+  const campos='id,titulo,bajada,fecha,anio,mes,tema,notas,epigrafe,cuerpo,texto,actualizado';
   const todas=[];
   for(let desde=0;;desde+=500){
     const r=await fetch(`${url}/rest/v1/columnas?select=${campos}&order=id&offset=${desde}&limit=500`,{headers:{apikey:clave}});
@@ -71,9 +71,12 @@ async function construir(opciones={}){
   const FUENTES=`<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital@0;1&family=Old+Standard+TT:wght@400;700&display=swap" rel="stylesheet">`;
   const ANALITICA=CFG.goatcounter?`<script data-goatcounter="https://${esc(CFG.goatcounter)}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`:'';
+  // Imagen que muestran Google, WhatsApp y Facebook al compartir un enlace (la foto del autor o la de la presentación)
+  const IMAGEN=URL_SITIO?(fs.existsSync(path.join(RAIZ,'plantilla','presentacion.jpg'))?`${URL_SITIO}/presentacion.jpg`:fs.existsSync(path.join(RAIZ,'plantilla','autor.jpg'))?`${URL_SITIO}/autor.jpg`:''):'';
+  const AUTOR_LD={"@type":"Person",name:CFG.autor,url:URL_SITIO?`${URL_SITIO}/el-autor.html`:undefined};
   const NAV=[['index.html','Portada'],['el-autor.html','El autor'],['buscar.html','Buscar'],['contacto.html','Contacto']];
 
-  function pagina({ruta,titulo,descripcion,cuerpo,portada=false,extraHead='',scripts=''}){
+  function pagina({ruta,titulo,tituloCompleto,descripcion,cuerpo,portada=false,extraHead='',scripts='',tipo='website'}){
     const pre='../'.repeat(ruta.split('/').length-1);
     const canon=URL_SITIO?`${URL_SITIO}/${ruta==='index.html'?'':ruta}`:'';
     const nav=NAV.map(([h,t])=>`<a href="${pre}${h}"${h===ruta?' aria-current="page"':''}>${t}</a>`).join('');
@@ -86,13 +89,16 @@ async function construir(opciones={}){
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(titulo?`${titulo} · ${CFG.titulo}`:CFG.titulo)}</title>
+<title>${esc(tituloCompleto||(titulo?`${titulo} · ${CFG.titulo}`:CFG.titulo))}</title>
 <meta name="description" content="${esc(desc)}">
 ${canon?`<link rel="canonical" href="${esc(canon)}">\n<meta property="og:url" content="${esc(canon)}">`:''}
 <meta property="og:site_name" content="${esc(CFG.titulo)}">
 <meta property="og:title" content="${esc(titulo||CFG.titulo)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:locale" content="es_CL">
+${tipo==='website'?'<meta property="og:type" content="website">':''}
+${IMAGEN?`<meta property="og:image" content="${esc(IMAGEN)}">\n<meta name="twitter:card" content="summary_large_image">`:'<meta name="twitter:card" content="summary">'}
+${portada&&CFG.googleVerificacion?`<meta name="google-site-verification" content="${esc(CFG.googleVerificacion)}">`:''}
 ${FUENTES}
 <link rel="icon" href="${pre}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${pre}estilos.css">
@@ -106,7 +112,7 @@ ${mast}
 <main>
 ${cuerpo}
 </main>
-<footer class="site-foot">${esc(CFG.titulo)}, columnas de ${esc(CFG.autor)}<span class="sep"> · </span><span class="contacto"><a href="${pre}contacto.html">Escríbanos</a></span></footer>
+<footer class="site-foot">${esc(CFG.titulo)}, columnas de ${esc(CFG.autor)}<span class="sep"> · </span><span class="contacto"><a href="${pre}todas.html">Todas las columnas</a></span><span class="sep"> · </span><span class="contacto"><a href="${pre}contacto.html">Escríbanos</a></span></footer>
 </div>
 <script>try{history.scrollRestoration='manual'}catch(e){}addEventListener('pageshow',()=>{if(!location.hash)scrollTo(0,0)});</script>
 ${scripts}
@@ -154,15 +160,24 @@ a.onclick=()=>{d.showModal();d.scrollTop=0;};document.getElementById('cerrar-pre
 d.addEventListener('click',e=>{if(e.target===d)d.close();});})();</script>`,
   extraHead:`<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"WebSite",name:CFG.titulo,description:CFG.descripcion,inLanguage:"es-CL",url:URL_SITIO||undefined})}</script>`}));
 
+  // Columnas relacionadas: primero las del mismo tema; si faltan, las escritas en años más cercanos.
+  function relacionadas(c,n=4){
+    const otras=columnas.filter(o=>o!==c);
+    const dist=o=>Math.abs((o.anio||3000)-(c.anio||3000));
+    const mismo=c.tema?otras.filter(o=>o.tema===c.tema).sort((a,b)=>dist(a)-dist(b)):[];
+    const resto=otras.filter(o=>!mismo.includes(o)).sort((a,b)=>dist(a)-dist(b)||a.titulo.localeCompare(b.titulo,'es'));
+    return [...mismo,...resto].slice(0,n);
+  }
   // ---------- Una página por columna ----------
   columnas.forEach((c,i)=>{
     const ant=columnas[i-1],sig=columnas[i+1];
     const fechaISO=c.anio?`${c.anio}${c.mes?'-'+String(c.mes).padStart(2,'0'):''}`:undefined;
-    const ld={"@context":"https://schema.org","@type":"Article",headline:c.titulo,description:c.resumen,author:{"@type":"Person",name:CFG.autor},
+    const ld={"@context":"https://schema.org","@type":"Article",headline:c.titulo,description:c.resumen,author:AUTOR_LD,image:IMAGEN||undefined,
+      dateModified:c.actualizado||undefined,keywords:c.tema||undefined,isPartOf:{"@type":"WebSite",name:CFG.titulo,url:URL_SITIO||undefined},
       datePublished:fechaISO,articleSection:c.tema||undefined,inLanguage:"es-CL",wordCount:(c.texto||'').split(/\s+/).length,
       publisher:{"@type":"Organization",name:CFG.titulo},mainEntityOfPage:URL_SITIO?`${URL_SITIO}/${urlCol(c)}`:undefined};
     const cuerpoHtml=(c.cuerpo||[]).map(b=>b.tipo==='h'?`<h2>${b.html}</h2>`:b.tipo==='nota'?`<aside class="nota">${b.html}</aside>`:b.tipo==='cita'?`<blockquote>${b.html}</blockquote>`:`<p>${b.html}</p>`).join('\n');
-    escribir(urlCol(c),pagina({ruta:urlCol(c),titulo:c.titulo,descripcion:recorte(c.resumen,160),
+    escribir(urlCol(c),pagina({ruta:urlCol(c),titulo:c.titulo,tituloCompleto:`${c.titulo} · ${CFG.autor} | ${CFG.titulo}`,tipo:'article',descripcion:recorte(c.resumen,160),
       extraHead:`<meta property="og:type" content="article">\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`,
       cuerpo:`
 <article class="columna">
@@ -175,6 +190,7 @@ d.addEventListener('click',e=>{if(e.target===d)d.close();});})();</script>`,
 ${cuerpoHtml}
   </div>
 </article>
+${(()=>{const rel=relacionadas(c);return rel.length?`<aside class="relacionadas" aria-labelledby="rel-${i}"><h2 id="rel-${i}">${c.tema?`Más sobre ${esc(c.tema)}`:'También de esos años'}</h2><ul>${rel.map(o=>`<li><a href="${o.id}.html">${esc(o.titulo)}</a>${o.anio?` <span>${esc(o.anio)}</span>`:''}</li>`).join('')}</ul></aside>`:'';})()}
 <nav class="navcol" aria-label="Otras columnas">
   ${ant?`<a href="${ant.id}.html">← Anterior<b>${esc(ant.titulo)}</b></a>`:'<span></span>'}
   ${sig?`<a class="sig" href="${sig.id}.html">Siguiente →<b>${esc(sig.titulo)}</b></a>`:''}
@@ -220,7 +236,8 @@ ${preguntas.map(x=>`    <li><h3>${x.n?`<span class="n">${esc(x.n)}</span>`:''}${
 </section>`;
   })();
   // Página del autor: foto (con su pie) a la izquierda; a la derecha el nombre, el resto de autor.md y la entrevista.
-  escribir('el-autor.html',pagina({ruta:'el-autor.html',titulo:'El autor',descripcion:hayFoto&&pie?recorte(pie,160):`Sobre ${CFG.autor}.`,cuerpo:`
+  escribir('el-autor.html',pagina({ruta:'el-autor.html',titulo:'El autor',tituloCompleto:`${CFG.autor}, el autor · ${CFG.titulo}`,tipo:'profile',
+    extraHead:`<meta property="og:type" content="profile">\n<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"ProfilePage",mainEntity:{...AUTOR_LD,image:hayFoto&&URL_SITIO?`${URL_SITIO}/autor.jpg`:undefined,description:pie?recorte(pie,300):undefined}}).replace(/</g,'\\u003c')}</script>`,descripcion:hayFoto&&pie?recorte(pie,160):`Sobre ${CFG.autor}.`,cuerpo:`
 <article class="columna autor">
   <div class="autor-2col">
     ${hayFoto?`<figure class="foto-autor-lat"><img src="autor.jpg" alt="${esc(pie||CFG.autor)}" width="720" height="1378" decoding="async">${pie?`<figcaption>${esc(pie.replace(/\s*\n\s*/g,' '))}</figcaption>`:''}</figure>`:''}
@@ -344,10 +361,21 @@ pag.addEventListener('click',ev=>{const b=ev.target.closest('button[data-p]');if
 const u=new URLSearchParams(location.search);if(u.get('q'))q.value=u.get('q');pagina=+u.get('p')||1;mostrar({guardar:false});
 </script>`}));
 
+  // ---------- Todas las columnas, por año (página fija: Google llega así a cada columna) ----------
+  const porAnio=new Map();columnas.forEach(c=>{const k=c.anio||'Sin fecha';if(!porAnio.has(k))porAnio.set(k,[]);porAnio.get(k).push(c);});
+  escribir('todas.html',pagina({ruta:'todas.html',titulo:'Todas las columnas',tituloCompleto:`Todas las columnas de ${CFG.autor} · ${CFG.titulo}`,
+    descripcion:`Índice de las ${columnas.length} columnas de ${CFG.autor}${rango?`, escritas entre ${rango}`:''}, ordenadas por año.`,cuerpo:`
+<article class="columna todas">
+  <h1>Todas las columnas</h1>
+  <p class="bajada">${columnas.length} columnas de ${esc(CFG.autor)}${rango?`, escritas entre ${rango}`:''}.</p>
+  ${[...porAnio].map(([a,l])=>`<section><h2>${esc(a)}</h2><ul>${l.map(c=>`<li><a href="${urlCol(c)}">${esc(c.titulo)}</a>${c.tema?` <span class="tag">${esc(c.tema)}</span>`:''}</li>`).join('')}</ul></section>`).join('\n  ')}
+</article>`}));
+
   // ---------- SEO: sitemap y robots ----------
   if(URL_SITIO){
-    const urls=['','el-autor.html','contacto.html',...columnas.map(urlCol)];
-    escribir('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u=>`  <url><loc>${esc(URL_SITIO+'/'+u)}</loc></url>`).join('\n')}\n</urlset>\n`);
+    const hoy=new Date().toISOString().slice(0,10),dia=t=>t?String(t).slice(0,10):hoy;
+    const urls=[['',hoy],['todas.html',hoy],['el-autor.html'],['contacto.html'],...columnas.map(c=>[urlCol(c),dia(c.actualizado)])];
+    escribir('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u,f])=>`  <url><loc>${esc(URL_SITIO+'/'+u)}</loc>${f?`<lastmod>${f}</lastmod>`:''}</url>`).join('\n')}\n</urlset>\n`);
   }
   escribir('robots.txt',`User-agent: *\nAllow: /\nDisallow: /admin/\n${URL_SITIO?`Sitemap: ${URL_SITIO}/sitemap.xml\n`:''}`);
   // ---------- Panel de administración (/admin/) ----------

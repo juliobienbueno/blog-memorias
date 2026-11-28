@@ -12,17 +12,22 @@ const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 // La sesión de Supabase es un JWT de 1 hora más un token de renovación. Si se marca "Mantener la sesión
 // abierta en este equipo" se guarda en localStorage (sobrevive al cerrar el navegador); si no, en
 // sessionStorage (se borra al cerrar la pestaña). "Salir" la borra de ambos y la cierra en Supabase.
-const CLAVE_SESION='cal-sesion';
-let recordar=false;
+// Por seguridad, la sesión dura como máximo 30 días desde que se entró con la contraseña
+// (aunque se haya marcado "Mantener la sesión abierta"). Después hay que volver a entrar.
+const CLAVE_SESION='cal-sesion',DIAS_SESION=30;
+let recordar=false,vencida=false;
+const sesionVencida=v=>v&&Date.now()-(v.inicio||0)>DIAS_SESION*864e5;
 function leerSesion(){
   for(const st of ['localStorage','sessionStorage']){
-    try{const v=JSON.parse(window[st].getItem(CLAVE_SESION)||'null');if(v&&v.refresh_token){recordar=st==='localStorage';return v;}}catch{}
+    try{const v=JSON.parse(window[st].getItem(CLAVE_SESION)||'null');if(v&&v.refresh_token){
+      if(sesionVencida(v)){window[st].removeItem(CLAVE_SESION);vencida=true;return null;}
+      recordar=st==='localStorage';return v;}}catch{}
   }
   return null;
 }
 let sesion=leerSesion();
 function guardarSesion(d){
-  sesion=d?{access_token:d.access_token,refresh_token:d.refresh_token,expira:Date.now()+(d.expires_in||3600)*1000,email:(d.user&&d.user.email)||(sesion&&sesion.email)||''}:null;
+  sesion=d?{access_token:d.access_token,refresh_token:d.refresh_token,expira:Date.now()+(d.expires_in||3600)*1000,email:(d.user&&d.user.email)||(sesion&&sesion.email)||'',inicio:(sesion&&sesion.inicio)||Date.now()}:null;
   try{
     localStorage.removeItem(CLAVE_SESION);sessionStorage.removeItem(CLAVE_SESION);
     if(sesion)(recordar?localStorage:sessionStorage).setItem(CLAVE_SESION,JSON.stringify(sesion));
@@ -66,6 +71,7 @@ async function auth(ruta,cuerpo,{metodo='POST',conSesion=false}={}){
 let renovando=null;
 async function token(){
   if(!sesion)throw Object.assign(new Error('Tu sesión terminó. Vuelve a entrar.'),{status:401});
+  if(sesionVencida(sesion)){guardarSesion(null);vencida=true;throw Object.assign(new Error(`Por seguridad, la sesión se cierra cada ${DIAS_SESION} días. Vuelve a entrar.`),{status:401});}
   if(Date.now()>sesion.expira-60000){
     const otra=leerSesion();if(otra&&otra.expira>sesion.expira)sesion=otra; // otra pestaña ya lo renovó
   }
@@ -93,6 +99,7 @@ async function borrarOriginal(id){
 }
 const DB={
   lista:()=>rest('columnas?select=id,titulo,bajada,fecha,anio,mes,archivo,avisos,editado_en_panel,creado&order=anio.asc.nullslast,mes.asc.nullsfirst,titulo.asc'),
+  textos:()=>rest('columnas?select=id,titulo,fecha,texto,editado_en_panel'),
   una:async id=>(await rest('columnas?select=*&id=eq.'+encodeURIComponent(id)))[0]||null,
   guardar:regs=>rest('columnas?on_conflict=id',{metodo:'POST',cuerpo:regs,prefer:'resolution=merge-duplicates,return=representation'}),
   cambiar:async(id,campos)=>(await rest('columnas?id=eq.'+encodeURIComponent(id),{metodo:'PATCH',cuerpo:campos,prefer:'return=representation'}))[0],
@@ -141,12 +148,12 @@ function mostrar(v){
   for(const b of ['#b-columnas','#b-mensajes','#b-contacto'])b===marcado?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current');
 }
 function formAcceso(f){for(const id of ['f-entrar','f-recuperar','f-nueva'])$('#'+id).hidden=id!==f;mostrar('v-acceso');const i=$('#'+f+' input');if(i)i.focus();}
-function salirForzado(){guardarSesion(null);formAcceso('f-entrar');$('#a-msg').textContent='Tu sesión terminó. Vuelve a entrar.';}
+function salirForzado(){guardarSesion(null);formAcceso('f-entrar');$('#a-msg').textContent=vencida?`Por seguridad, la sesión se cierra cada ${DIAS_SESION} días. Vuelve a entrar.`:'Tu sesión terminó. Vuelve a entrar.';vencida=false;}
 
 $('#f-entrar').addEventListener('submit',async e=>{
   e.preventDefault();$('#a-msg').textContent='';$('#a-boton').disabled=true;
   recordar=$('#a-recordar').checked;
-  try{guardarSesion(await auth('token?grant_type=password',{email:$('#a-correo').value.trim(),password:$('#a-clave').value}));$('#a-clave').value='';await iniciar();}
+  try{const d=await auth('token?grant_type=password',{email:$('#a-correo').value.trim(),password:$('#a-clave').value});sesion=null;guardarSesion(d);$('#a-clave').value='';await iniciar();}
   catch(err){$('#a-msg').textContent=err.message;}
   finally{$('#a-boton').disabled=false;}
 });
@@ -271,7 +278,7 @@ function pintar(){
   const ini=(pagCol-1)*POR_PAGINA,trozo=vis.slice(ini,ini+POR_PAGINA);
   pintarEncabezados();
   $('#filas').innerHTML=trozo.length?trozo.map(c=>`<tr data-id="${esc(c.id)}">
-    <td class="t"><a href="/columnas/${esc(c.id)}.html" target="_blank" rel="noopener">${esc(c.titulo)}</a>${c.bajada?`<small>${esc(c.bajada)}</small>`:''}
+    <td class="t"><a href="/columnas/${esc(c.id)}.html" target="_blank">${esc(c.titulo)}</a>${c.bajada?`<small>${esc(c.bajada)}</small>`:''}
       ${nuevas.has(c.id)?'<span class="chip nueva">nueva</span> ':''}${editadaReciente(c)?'<span class="chip ed">editada en el panel</span> ':''}${(c.avisos||[]).map(a=>`<span class="chip">${esc(a)}</span>`).join(' ')}</td>
     <td><input data-campo="fecha" value="${esc(c.fecha)}" placeholder="Julio de 1990" aria-label="Fecha"></td>
     <td class="f" data-et="Subida" title="${esc(fechaLarga(c.creado))}">${esc(fechaCorta(c.creado))}</td>
@@ -348,9 +355,24 @@ const zona=$('#zona');
 ['dragleave','drop'].forEach(ev=>zona.addEventListener(ev,e=>{e.preventDefault();zona.classList.remove('encima');}));
 zona.addEventListener('drop',e=>subir([...e.dataTransfer.files]));
 $('#archivo').onchange=e=>{subir([...e.target.files]);e.target.value='';};
+// ---- Columnas repetidas ----
+// Antes de guardar cada Word se compara su texto con todas las columnas que ya están en el sitio
+// (y con los Word cargados en la misma tanda). Si coincide con otra, se pregunta qué hacer en vez de guardarla sola.
+const pct=x=>Math.round(x*100)+'%';
+function preguntar(li,html,opciones){
+  return new Promise(res=>{
+    li.className='duda';
+    li.innerHTML=html+`<div class="opciones">${opciones.map((o,i)=>`<button type="button" class="btn chico${o.principal?'':' sec'}" data-i="${i}">${esc(o.txt)}</button>`).join('')}</div>`;
+    li.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('click',()=>res(opciones[+b.dataset.i].valor)));
+    const p=li.querySelector('button[data-i]');if(p)p.focus();
+  });
+}
+const enlaceCol=c=>`<a href="#editar/${encodeURIComponent(c.id)}" target="_blank">${esc(c.titulo)}</a>${c.fecha?` · ${esc(c.fecha)}`:''}`;
 async function subir(archivos){
   archivos=archivos.filter(f=>/\.docx?$/i.test(f.name)&&!f.name.startsWith('~$'));
-  let alguno=false;
+  if(!archivos.length)return;
+  let alguno=false,pool=null;
+  try{pool=await DB.textos();}catch(err){nota('aviso',`No se pudo revisar si hay columnas repetidas<small>${esc(err.message)}</small>`);pool=[];}
   for(const f of archivos){
     const li=nota('',`Cargando ${esc(f.name)}…`);
     try{
@@ -358,6 +380,26 @@ async function subir(archivos){
       const d=await N.leerWord(new Uint8Array(await f.arrayBuffer()),inflar);
       const id=N.slug(d.titulo);
       const previa=await DB.una(id);
+      // 1) ¿Se parece a otra columna (con otro título)?
+      const otras=N.buscarRepetidas({titulo:d.titulo,texto:d.texto},pool.filter(o=>o.id!==id));
+      if(otras.length){
+        const r=otras[0];
+        const que=r.texto>=0.4?`el ${pct(r.texto)} del texto coincide con`:'tiene casi el mismo título que';
+        const eleccion=await preguntar(li,`<b>¿Repetida?</b> «${esc(d.titulo)}» ${que}: ${enlaceCol(r.col)}`+
+          (otras.length>1?`<small>También se parece a: ${otras.slice(1,4).map(o=>enlaceCol(o.col)).join('; ')}</small>`:'')+
+          `<small>${esc(f.name)}</small>`,
+          [{txt:'No subir',valor:'omitir',principal:true},{txt:'Subir igual, como columna nueva',valor:'subir'}]);
+        if(eleccion==='omitir'){li.className='omitida';li.innerHTML=`No se subió (repetida): <b>${esc(d.titulo)}</b><small>Ya está como ${enlaceCol(r.col)} · ${esc(f.name)}</small>`;continue;}
+      }
+      // 2) ¿Ya existe una columna con el mismo título? Antes se reemplazaba sin avisar.
+      if(previa){
+        const igual=N.parecidoTexto(d.texto,previa.texto||'');
+        const editada=previa.editado_en_panel?` Ojo: fue corregida en el panel el ${esc(fechaLarga(previa.editado_en_panel))}; esas correcciones se perderían.`:'';
+        const eleccion=await preguntar(li,`<b>Ya existe:</b> ${enlaceCol(previa)}<small>${igual>=0.999?'El texto es idéntico.':`El texto coincide en un ${pct(igual)}.`}${editada} · ${esc(f.name)}</small>`,
+          [{txt:'Dejar la que está',valor:'omitir',principal:true},{txt:'Reemplazar con este Word',valor:'reemplazar'}]);
+        if(eleccion==='omitir'){li.className='omitida';li.innerHTML=`Sin cambios: <b>${esc(previa.titulo)}</b><small>Ya estaba en el sitio · ${esc(f.name)}</small>`;continue;}
+        li.className='';li.textContent='Guardando…';
+      }
       const reg={id,titulo:d.titulo,bajada:d.bajada,notas:d.notas,epigrafe:d.epigrafe,fecha:d.fecha,fecha_original:d.fechaOriginal,anio:d.anio,mes:d.mes,
         texto:d.texto,cuerpo:d.cuerpo,archivo:f.name,avisos:d.avisos,editado_en_panel:null,tema:previa?previa.tema:'',
         fecha_manual:previa?previa.fecha_manual:null,actualizado_por:sesion.email};
@@ -369,13 +411,32 @@ async function subir(archivos){
       const adv=!previa?advertencia(reg):advPrevia||null;
       if(adv&&!(reg.epigrafe||[]).some(e=>/presentismo/i.test(e)))reg.epigrafe=[adv,...(reg.epigrafe||[])];
       await DB.guardar([reg]);alguno=true;
+      // queda en la lista de comparación, por si en la misma tanda viene otro Word igual
+      pool=pool.filter(o=>o.id!==id);pool.push({id,titulo:reg.titulo,fecha:reg.fecha,texto:reg.texto});
       let aviso='';try{await subirOriginal(id,f);}catch(err){aviso=' · No se guardó una copia del Word original: '+err.message;}
       li.className=reg.avisos.length?'aviso':'ok';
-      li.innerHTML=`${previa?'Actualizada':'Nueva'}: <b>${esc(reg.titulo)}</b>${reg.fecha?` · ${esc(reg.fecha)}`:''}<small>${esc(f.name)}${reg.avisos.length?' · Revisar: '+esc(reg.avisos.join('; ')):''}${esc(aviso)}</small>`;
+      li.innerHTML=`${previa?'Reemplazada':'Nueva'}: <b>${esc(reg.titulo)}</b>${reg.fecha?` · ${esc(reg.fecha)}`:''}<small>${esc(f.name)}${reg.avisos.length?' · Revisar: '+esc(reg.avisos.join('; ')):''}${esc(aviso)}</small>`;
     }catch(err){li.className='error';li.innerHTML=`No se pudo cargar <b>${esc(f.name)}</b><small>${esc(err.message)}</small>`;}
   }
   if(alguno){await cargar();hayCambios();}
 }
+// Revisar todo el sitio en busca de columnas que ya estén repetidas
+$('#revisar-rep').addEventListener('click',async()=>{
+  const b=$('#revisar-rep');b.disabled=true;const li=nota('','Revisando columnas repetidas…');
+  try{
+    const t=await DB.textos(),H=t.map(c=>N.huella(c.texto)),pares=[];
+    for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){
+      const x=N.parecidoTexto(H[i],H[j]),y=N.parecidoTitulo(t[i].titulo,t[j].titulo);
+      if(x>=0.4||y>=0.85)pares.push({a:t[i],b:t[j],x});
+    }
+    pares.sort((p,q)=>q.x-p.x);
+    li.className=pares.length?'aviso':'ok';
+    li.innerHTML=pares.length
+      ?`<b>${pares.length} ${pares.length===1?'par parece repetido':'pares parecen repetidos'}</b> (de ${t.length} columnas). Abre cada una y quita la que sobre:<small>${pares.map(p=>`${pct(p.x)} igual: ${enlaceCol(p.a)} ↔ ${enlaceCol(p.b)}`).join('<br>')}</small>`
+      :`Sin repetidas: se revisaron las ${t.length} columnas.`;
+  }catch(err){li.className='error';li.innerHTML=`No se pudo revisar<small>${esc(err.message)}</small>`;}
+  b.disabled=false;
+});
 
 // ================= Editor =================
 const CAMPOS={titulo:'#e-titulo',bajada:'#e-bajada',fecha:'#e-fecha',tema:'#e-tema',epigrafe:'#e-epigrafe',notas:'#e-nota',cuerpo:'#e-cuerpo'};
@@ -614,12 +675,12 @@ async function iniciar(){
   // regreso desde el correo de recuperación de contraseña: #access_token=…&type=recovery
   const h=new URLSearchParams(location.hash.slice(1));
   if(h.get('access_token')){
-    guardarSesion({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});
+    sesion=null;guardarSesion({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});
     history.replaceState(null,'',location.pathname);
     auth('user',null,{metodo:'GET',conSesion:true}).then(u=>{sesion.email=u.email;guardarSesion({...sesion,expires_in:(sesion.expira-Date.now())/1000,user:u});}).catch(()=>{});
     if(h.get('type')==='recovery'){formAcceso('f-nueva');return;}
   }
   if(h.get('error_description')){history.replaceState(null,'',location.pathname);formAcceso('f-entrar');$('#a-msg').textContent='El enlace no es válido o ya venció. Pide uno nuevo.';return;}
-  if(sesion)iniciar().catch(()=>salirForzado());else formAcceso('f-entrar');
+  if(sesion)iniciar().catch(()=>salirForzado());else{formAcceso('f-entrar');if(vencida){$('#a-msg').textContent=`Por seguridad, la sesión se cierra cada ${DIAS_SESION} días. Vuelve a entrar.`;vencida=false;}}
 })();
 })();

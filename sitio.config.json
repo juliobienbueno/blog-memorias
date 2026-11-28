@@ -10,5 +10,6 @@
   "supabaseKey": "sb_publishable_5EthjjnPVwx83LJZmUFCUw_6jiG0xMU",
   "segundosPorTarjeta": 10,
   "advertencia": "Para evitar la distorsión del presentismo es indispensable tener en cuenta la fecha en que fue escrita esta columna",
-  "avisoContacto": "caminoalandar.columnas@gmail.com"
+  "avisoContacto": "caminoalandar.columnas@gmail.com",
+  "googleVerificacion": ""
 }
