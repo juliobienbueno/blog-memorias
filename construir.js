@@ -24,7 +24,7 @@ async function traerColumnas(CFG){
   const url=(process.env.SUPABASE_URL||CFG.supabaseUrl||'').replace(/\/$/,'');
   const clave=process.env.SUPABASE_KEY||CFG.supabaseKey;
   if(!url||!clave)throw new Error('Falta supabaseUrl o supabaseKey en sitio.config.json');
-  const campos='id,titulo,bajada,fecha,anio,mes,tema,notas,epigrafe,cuerpo,texto,actualizado';
+  const campos='id,titulo,bajada,fecha,anio,mes,tema,notas,epigrafe,cuerpo,texto,actualizado,creado';
   const todas=[];
   for(let desde=0;;desde+=500){
     const r=await fetch(`${url}/rest/v1/columnas?select=${campos}&order=id&offset=${desde}&limit=500`,{headers:{apikey:clave}});
@@ -131,7 +131,9 @@ ${scripts}
   fs.writeFileSync(path.join(SALIDA,'favicon.svg'),ICONO_SVG(' xmlns="http://www.w3.org/2000/svg"'));
 
   // ---------- Portada ----------
-  const tarjetas=columnas.map((c,i)=>`<li class="slide"><article class="card k${i%4}">${c.anio?`<span class="yr">${esc(c.anio)}</span>`:''}${c.tema?`<span class="tag">${esc(c.tema)}</span>`:''}<h3>${esc(c.titulo)}</h3><p${c.bajada?' class="bj"':''}>${esc(recorte(c.resumen,230))}</p><a class="more" href="${urlCol(c)}">Leer columna</a></article></li>`).join('\n');
+  // Carrusel de la portada: la última columna subida primero (si dos tienen la misma fecha de subida, queda el orden por fecha de escritura)
+  const porSubida=columnas.map((c,i)=>[c,i]).sort((x,y)=>String(y[0].creado||'').localeCompare(String(x[0].creado||''))||x[1]-y[1]).map(x=>x[0]);
+  const tarjetas=porSubida.map((c,i)=>`<li class="slide"><article class="card k${i%4}">${c.anio?`<span class="yr">${esc(c.anio)}</span>`:''}${c.tema?`<span class="tag">${esc(c.tema)}</span>`:''}<h3>${esc(c.titulo)}</h3><p${c.bajada?' class="bj"':''}>${esc(recorte(c.resumen,230))}</p><a class="more" href="${urlCol(c)}">Leer columna</a></article></li>`).join('\n');
   escribir('index.html',pagina({ruta:'index.html',portada:true,cuerpo:`
 <section aria-labelledby="t-col">
   <div class="head">
