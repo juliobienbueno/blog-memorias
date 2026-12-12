@@ -53,6 +53,8 @@ th{text-align:left;font:700 13px "Old Standard TT",Georgia,serif;text-transform:
 td{padding:10px 8px;border-bottom:1px dotted var(--grey);vertical-align:top}
 td.t a{font-weight:700;text-decoration:none}td.t a:hover{color:var(--stamp)}
 td.t small{display:block;color:var(--grey);font-style:italic;margin-top:2px;max-width:60ch}
+td.t small.frag{font-style:normal;color:var(--ink);font-size:13px;margin-top:4px}
+td.t mark{background:#f3e08a;color:inherit;padding:0 1px}
 td input{width:100%;min-width:120px;padding:5px 7px;border:1px solid transparent;background:transparent;font:14px "Libre Baskerville",Georgia,serif;color:var(--ink)}
 td input:hover{border-color:var(--grey)}td input:focus{border-color:var(--ink);background:var(--field);outline:none}
 td input.guardado{background:#e3ead9}
@@ -297,7 +299,7 @@ dialog .fila.izq{justify-content:flex-start;flex-wrap:wrap}
       <div><h2>Columnas</h2><span class="cuenta" id="cuenta"></span></div>
       <div class="der">
         <label><input type="checkbox" id="soloAvisos"> Solo las que tienen algo que revisar</label>
-        <input type="search" id="filtro" placeholder="Buscar por título…" aria-label="Buscar por título">
+        <input type="search" id="filtro" placeholder="Buscar en título, bajada o texto…" aria-label="Buscar en título, bajada o texto">
         <label class="orden-movil">Ordenar por <select id="orden-movil">
           <option value="fecha:1">Escrita, más antigua primero</option><option value="fecha:-1">Escrita, más reciente primero</option>
           <option value="creado:-1">Subida, más reciente primero</option><option value="creado:1">Subida, más antigua primero</option>

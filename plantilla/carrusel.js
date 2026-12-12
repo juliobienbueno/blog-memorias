@@ -21,7 +21,26 @@
   let paso=0,vuelta=0,pv=2,x=0,foco=false,arrastre=null,salto=null,ultimo=null,visibleIdx=-1,espera=0;
 
   const tiempoGrupo=()=>pv*segPorTarjeta*1000;
+  // Bajada de las tarjetas: todas muestran la misma cantidad de líneas completas, la que cabe
+  // en la tarjeta más llena sin mover el "Leer columna" (máximo 6; si no cabe ninguna, no se muestra).
+  function ajustarBajadas(){
+    if(!carousel.closest('.portada'))return;
+    carousel.classList.add('midiendo');
+    let lineas=6;
+    for(const s of reales){
+      const k=s.querySelector('.card'),h=k&&k.querySelector('h3'),m=k&&k.querySelector('.more'),p=k&&k.querySelector('p');
+      if(!h||!m||!p)continue;
+      const cp=getComputedStyle(p),lh=parseFloat(cp.lineHeight)||parseFloat(cp.fontSize)*1.5;
+      const libre=m.getBoundingClientRect().top-h.getBoundingClientRect().bottom-(parseFloat(getComputedStyle(h).marginBottom)||0)-(parseFloat(cp.marginBottom)||0);
+      lineas=Math.min(lineas,Math.floor(libre/lh+0.05));
+    }
+    lineas=Math.max(0,lineas);
+    carousel.style.setProperty('--lineas',lineas||1);
+    carousel.classList.toggle('sin-bajada',!lineas);
+    carousel.classList.remove('midiendo');
+  }
   function medir(){
+    ajustarBajadas();
     pv=parseInt(getComputedStyle(viewport).getPropertyValue('--pv'))||2;
     const idx=paso?Math.round(x/paso):0;
     const a=reales[0].getBoundingClientRect(),b=(reales[1]||track.children[N]).getBoundingClientRect();
@@ -94,5 +113,7 @@
 
   new ResizeObserver(medir).observe(carousel);
   medir();
+  // cuando terminan de cargar las letras del sitio, los títulos pueden ocupar otra cantidad de líneas
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(medir);
   requestAnimationFrame(cuadro);
 })();

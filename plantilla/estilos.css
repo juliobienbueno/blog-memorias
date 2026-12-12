@@ -272,3 +272,47 @@ main:has(.contacto-pag)+.site-foot{margin-top:18px}
 /* Citas y notas de varios párrafos */
 .columna .cuerpo blockquote p,.columna .cuerpo .nota p{margin:0 0 .8em}
 .columna .cuerpo blockquote p:last-child,.columna .cuerpo .nota p:last-child{margin-bottom:0}
+
+/* ---------- Celular acostado (pantalla ancha y baja): portada compacta para que las tarjetas se vean enteras ---------- */
+@media (orientation:landscape) and (max-height:520px){
+  .portada .page{padding:6px max(14px,env(safe-area-inset-right)) 4px max(14px,env(safe-area-inset-left))}
+  .portada .mast{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 18px;padding:4px 0 3px;border-top-width:3px}
+  .portada .mast .nombre{font-size:clamp(24px,8vh,34px)}
+  .portada .mast p.dia{flex-basis:100%;order:3;margin-top:1px;font-size:13px;line-height:1.3;-webkit-line-clamp:1;line-clamp:1;max-width:none}
+  .portada .abrir-pres{margin-top:0;font-size:12.5px}
+  .portada .site-nav{padding:3px 0;font-size:13px;border-bottom-width:2px}
+  .portada main>section{justify-content:flex-start}
+  .portada .head{margin:5px 0 0;align-items:center;flex-wrap:nowrap}
+  .portada .head>div:first-child{display:flex;align-items:baseline;gap:12px}
+  .portada .head h2{font-size:20px}
+  .portada .head p{margin:0;font-size:12px}
+  .portada .arrows{gap:10px}
+  .portada .btn{min-width:34px;height:30px;padding:0 8px;border-width:2px;box-shadow:3px 3px 0 var(--shadow)}
+  .portada .btn svg{width:14px;height:14px}
+  /* el carrusel usa todo el alto que queda */
+  .portada .carousel{flex:1 1 auto}
+  .portada .viewport{flex:1 1 auto;height:auto;max-height:none;padding-top:18px;padding-bottom:10px}
+  .portada .viewport{--pv:4}
+  .portada .card{padding:14px 12px 10px;box-shadow:4px 4px 0 var(--shadow);border-width:2px}
+  .portada .card .tag{display:none}
+  .portada .card h3{margin:2px 0 6px;font-size:15px;line-height:1.2;padding-right:22px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+  .portada .card p{font-size:12.5px;line-height:1.45;margin:0 0 8px}
+  .portada .card .more{font-size:12.5px}
+  .portada .yr{width:40px;height:40px;font-size:12px;top:-12px;right:-6px;border-width:2px}
+  .portada .site-foot{margin-top:2px;padding-top:3px;font-size:11.5px;border-top-width:2px}
+}
+/* Página de una columna con el celular acostado: cabecera más baja para que el texto aparezca antes */
+@media (orientation:landscape) and (max-height:520px){
+  body:not(.portada) .page{padding-top:8px}
+  body:not(.portada) .mast.chica{padding:6px 0 4px}
+  body:not(.portada) .mast.chica .nombre{font-size:30px}
+  body:not(.portada) .site-nav{padding:5px 0;font-size:14px}
+  .columna{margin-top:20px}
+  .columna .cuerpo{margin-top:28px}
+}
+/* Tarjetas de la portada: título de hasta 3 líneas y bajada con un número fijo de líneas completas
+   (el carrusel calcula cuántas caben, igual para todas), así "Leer columna" siempre queda en su lugar */
+.portada .card h3{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.portada .card p{flex:none;min-height:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lineas,4);line-clamp:var(--lineas,4);overflow:hidden}
+.portada .carousel.sin-bajada .card p,.portada .carousel.midiendo .card p{display:none}
+.portada .card .more{flex:none}

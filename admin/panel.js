@@ -122,6 +122,7 @@ let hook='',timerPub=null,cuentaPub=0;
 const ESPERA_PUB=20;
 function barraPub(txt,clase,boton=true){const b=$('#publicar');b.hidden=false;b.className='publicar '+(clase||'');$('#pub-txt').textContent=txt;$('#pub-ahora').hidden=!boton;}
 function hayCambios(){
+  olvidarTextos(); // el buscador vuelve a pedir los textos con los cambios
   if(!hook){barraPub('Los cambios quedaron guardados. Para que el sitio se actualice solo, agrega la dirección de publicación en Ajustes.','error',false);return;}
   clearInterval(timerPub);cuentaPub=ESPERA_PUB;
   const tic=()=>{if(cuentaPub<=0){clearInterval(timerPub);publicar();return;}barraPub(`Cambios guardados. Se publicarán en el sitio en ${cuentaPub} s…`,'pendiente');cuentaPub--;};
@@ -226,9 +227,38 @@ $('#j-subir').onchange=async e=>{
 
 // ================= Lista =================
 let cols=[];
+// Buscador: busca en título, bajada y fecha, y también dentro del texto completo de cada columna.
+// Los textos se piden a Supabase la primera vez que se busca algo y se vuelven a pedir tras cualquier cambio.
+let textos=null,pidiendoTextos=false,errorTextos=false;
+function olvidarTextos(){textos=null;errorTextos=false;}
+function pedirTextos(){
+  if(textos||pidiendoTextos)return;
+  pidiendoTextos=true;
+  DB.textos().then(l=>{
+    textos=new Map(l.map(c=>{const t=String(c.texto||'').normalize('NFC');
+      // mismo largo que el original, para poder mostrar el fragmento donde aparece la palabra
+      return [c.id,{t,n:t.split('').map(ch=>norm(ch)[0]||' ').join('')}];}));
+  }).catch(()=>{textos=new Map();errorTextos=true;})
+    .finally(()=>{pidiendoTextos=false;pintar();});
+}
+// Fragmento del texto alrededor de la primera palabra buscada que aparezca en él, con las palabras resaltadas
+function fragmento(id,palabras){
+  const x=textos&&textos.get(id);if(!x)return '';
+  let i=-1;for(const w of palabras){const k=x.n.indexOf(w);if(k>=0&&(i<0||k<i))i=k;}
+  if(i<0)return '';
+  let a=Math.max(0,i-70),b=Math.min(x.t.length,i+130);
+  if(a>0){const e=x.t.indexOf(' ',a);if(e>=0&&e<i)a=e+1;}
+  if(b<x.t.length){const e=x.t.lastIndexOf(' ',b);if(e>i)b=e;}
+  const t=x.t.slice(a,b),n=x.n.slice(a,b),marcas=new Array(t.length).fill(false);
+  for(const w of palabras){let k=n.indexOf(w);while(k>=0){for(let j=k;j<k+w.length;j++)marcas[j]=true;k=n.indexOf(w,k+w.length);}}
+  let html='',abierto=false;
+  for(let j=0;j<t.length;j++){if(marcas[j]!==abierto){html+=marcas[j]?'<mark>':'</mark>';abierto=marcas[j];}html+=esc(t[j]);}
+  if(abierto)html+='</mark>';
+  return `<small class="frag">En el texto: ${a>0?'…':''}${html.replace(/\s+/g,' ')}${b<x.t.length?'…':''}</small>`;
+}
 function nota(clase,html){const li=document.createElement('li');li.className=clase;li.innerHTML=html;$('#log').prepend(li);return li;}
 async function cargar(){
-  try{cols=await DB.lista();calcularNuevas();pintar();}
+  try{cols=await DB.lista();olvidarTextos();calcularNuevas();pintar();}
   catch(err){$('#filas').innerHTML=`<tr><td colspan="5" class="vacio">${esc(err.message)}</td></tr>`;$('#c-pag').innerHTML='';}
 }
 // Etiquetas: "nueva" en las 5 columnas subidas más recientemente (sin contar la carga inicial de todas
@@ -269,16 +299,22 @@ function pintarEncabezados(){
   });
 }
 function pintar(){
-  const q=norm($('#filtro').value),solo=$('#soloAvisos').checked;
-  const vis=cols.filter(c=>(!solo||(c.avisos||[]).length)&&(!q||norm(c.titulo).includes(q))).sort(comparar);
+  const palabras=norm($('#filtro').value).split(/\s+/).filter(Boolean),solo=$('#soloAvisos').checked;
+  if(palabras.length&&!textos)pedirTextos();
+  // Cada palabra tiene que aparecer en el título, la bajada, la fecha o el texto (no importan tildes ni mayúsculas)
+  const enFicha=c=>norm(`${c.titulo} ${c.bajada||''} ${c.fecha||''}`);
+  const coincide=c=>{if(!palabras.length)return true;const f=enFicha(c),x=textos&&textos.get(c.id);
+    return palabras.every(w=>f.includes(w)||(x&&x.n.includes(w)));};
+  const vis=cols.filter(c=>(!solo||(c.avisos||[]).length)&&coincide(c)).sort(comparar);
   const conAviso=cols.filter(c=>(c.avisos||[]).length).length;
-  $('#cuenta').textContent=` · ${cols.length} columna${cols.length===1?'':'s'}${conAviso?` · ${conAviso} por revisar`:''}`;
+  const estado=!palabras.length?'':pidiendoTextos||!textos?' · buscando también dentro de los textos…':errorTextos?' · no se pudo buscar dentro de los textos (solo título y bajada)':'';
+  $('#cuenta').textContent=` · ${cols.length} columna${cols.length===1?'':'s'}${conAviso?` · ${conAviso} por revisar`:''}${palabras.length?` · ${vis.length} coinciden`:''}${estado}`;
   const total=Math.max(1,Math.ceil(vis.length/POR_PAGINA));
   pagCol=Math.min(Math.max(1,pagCol),total);
   const ini=(pagCol-1)*POR_PAGINA,trozo=vis.slice(ini,ini+POR_PAGINA);
   pintarEncabezados();
   $('#filas').innerHTML=trozo.length?trozo.map(c=>`<tr data-id="${esc(c.id)}">
-    <td class="t"><a href="/columnas/${esc(c.id)}.html" target="_blank">${esc(c.titulo)}</a>${c.bajada?`<small>${esc(c.bajada)}</small>`:''}
+    <td class="t"><a href="/columnas/${esc(c.id)}.html" target="_blank">${esc(c.titulo)}</a>${c.bajada?`<small>${esc(c.bajada)}</small>`:''}${palabras.length&&!palabras.every(w=>enFicha(c).includes(w))?fragmento(c.id,palabras):''}
       ${nuevas.has(c.id)?'<span class="chip nueva">nueva</span> ':''}${editadaReciente(c)?'<span class="chip ed">editada en el panel</span> ':''}${(c.avisos||[]).map(a=>`<span class="chip">${esc(a)}</span>`).join(' ')}</td>
     <td><input data-campo="fecha" value="${esc(c.fecha)}" placeholder="Julio de 1990" aria-label="Fecha"></td>
     <td class="f" data-et="Subida" title="${esc(fechaLarga(c.creado))}">${esc(fechaCorta(c.creado))}</td>

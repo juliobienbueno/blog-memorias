@@ -9,3 +9,4 @@ venv/
 .venv/
 __pycache__/
 frontend/node_modules/
+_para_borrar/
