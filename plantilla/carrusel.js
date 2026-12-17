@@ -9,6 +9,18 @@
   const contador=document.getElementById('contador');
   const segPorTarjeta=+carousel.dataset.segundos||10; // segundos de lectura por cada tarjeta visible
   const DUR_PASO=900;                                   // lo que dura el desplazamiento al siguiente grupo (ms)
+  // Orden al azar en cada visita (algoritmo Fisher-Yates): cada vez que alguien entra
+  // o recarga la portada, las columnas aparecen en un orden distinto.
+  const lista=[...track.children];
+  for(let i=lista.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [lista[i],lista[j]]=[lista[j],lista[i]];
+  }
+  lista.forEach((li,i)=>{
+    track.appendChild(li); // al volver a agregarla queda en su nueva posición
+    const card=li.querySelector('.card');
+    if(card)card.className=card.className.replace(/\bk\d\b/,'k'+(i%4)); // mantiene los colores alternados
+  });
   const reales=[...track.children];
   const N=reales.length;
   if(!N)return;
