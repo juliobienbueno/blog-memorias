@@ -147,6 +147,11 @@ ${scripts}
     <div class="viewport" id="viewport"><ul class="track" id="track">
 ${tarjetas}
     </ul></div>
+    <script>/* Orden al azar en cada visita (Fisher-Yates). Va justo después de la lista para que
+      se ejecute antes de que el navegador la muestre: así no se ve primero el orden por fecha. */
+    (function(){const t=document.getElementById('track'),l=[...t.children];
+      for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]];}
+      l.forEach((li,i)=>{t.appendChild(li);const c=li.querySelector('.card');if(c)c.className=c.className.replace(/\\bk\\d\\b/,'k'+(i%4));});})();</script>
   </div>
 </section>
 ${presentacion?`<dialog class="pres" id="pres" aria-labelledby="pres-t">
