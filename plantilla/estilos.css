@@ -316,9 +316,9 @@ main:has(.contacto-pag)+.site-foot{margin-top:18px}
 .portada .card p{flex:none;min-height:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lineas,4);line-clamp:var(--lineas,4);overflow:hidden}
 .portada .carousel.sin-bajada .card p,.portada .carousel.midiendo .card p{display:none}
 .portada .card .more{flex:none}
-/* Pantallas anchas de alto mediano (notebooks, ventanas bajas): cabecera más compacta
-   y tarjetas que ocupan todo el alto que queda */
-@media (orientation:landscape) and (min-height:521px) and (max-height:760px){
+/* Celulares grandes y tablets de lado (pantallas táctiles, alto mediano): cabecera más
+   compacta y tarjetas que ocupan todo el alto que queda. En computadores (mouse) no se aplica. */
+@media (orientation:landscape) and (min-height:521px) and (max-height:760px) and (hover:none) and (pointer:coarse){
   .portada .mast{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 24px;padding:clamp(6px,1.2vh,10px) 0 clamp(6px,1.2vh,10px)}
   .portada .mast .nombre{font-size:clamp(36px,8.5vh,62px)}
   .portada .mast p.dia{flex-basis:100%;order:3;margin-top:4px;font-size:clamp(14px,2.5vh,18px);-webkit-line-clamp:2;line-clamp:2;max-width:none;padding:0 4%}
