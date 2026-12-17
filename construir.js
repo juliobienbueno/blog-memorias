@@ -81,7 +81,10 @@ async function construir(opciones={}){
     const canon=URL_SITIO?`${URL_SITIO}/${ruta==='index.html'?'':ruta}`:'';
     const nav=NAV.map(([h,t])=>`<a href="${pre}${h}"${h===ruta?' aria-current="page"':''}>${t}</a>`).join('');
     const mast=portada
-      ?`<header class="mast"><h1 class="nombre">${ICONO}${esc(CFG.titulo)}</h1><p class="dia" id="mensaje-dia"${msjHoy||CFG.subtitulo?'':' hidden'}>${esc(msjHoy?msjHoy.texto:CFG.subtitulo)}</p>${presentacion?'<button type="button" class="abrir-pres" id="abrir-pres" aria-haspopup="dialog">Leer la presentación</button>':''}</header>`
+      ?`<header class="mast"><h1 class="nombre">${ICONO}${esc(CFG.titulo)}</h1><p class="dia" id="mensaje-dia"${msjHoy||CFG.subtitulo?'':' hidden'}>${esc(msjHoy?msjHoy.texto:CFG.subtitulo)}</p>${mensajes.length?`<script>(function(){const M=${JSON.stringify(mensajes).replace(/</g,'\\u003c')};
+${N.hoyChile.toString()}
+${N.mensajeDelDia.toString()}
+const m=mensajeDelDia(M,hoyChile()),p=document.getElementById('mensaje-dia');if(m&&p){p.textContent=m.texto;p.hidden=false;}})();</script>`:''}${presentacion?'<button type="button" class="abrir-pres" id="abrir-pres" aria-haspopup="dialog">Leer la presentación</button>':''}</header>`
       :`<header class="mast chica"><a class="nombre" href="${pre}index.html">${ICONO}${esc(CFG.titulo)}</a></header>`;
     const desc=descripcion||CFG.descripcion;
     return `<!DOCTYPE html>
@@ -158,10 +161,6 @@ ${presentacion?`<dialog class="pres" id="pres" aria-labelledby="pres-t">
   <div class="cab"><h2 id="pres-t">Presentación</h2><button type="button" class="cerrar" id="cerrar-pres" aria-label="Cerrar la presentación">×</button></div>
   <div class="txt">${fotoPres?`<figure class="foto-pres"><img src="presentacion.jpg" alt="${esc(CFG.autor)} en su casa" width="900" height="1008" loading="lazy" decoding="async"></figure>`:''}${parrafos(presentacion)}</div>
 </dialog>`:''}`,scripts:`<script src="carrusel.js"></script>
-${mensajes.length?`<script>(function(){const M=${JSON.stringify(mensajes).replace(/</g,'\\u003c')};
-${N.hoyChile.toString()}
-${N.mensajeDelDia.toString()}
-const m=mensajeDelDia(M,hoyChile()),p=document.getElementById('mensaje-dia');if(m&&p){p.textContent=m.texto;p.hidden=false;}})();</script>`:''}
 <script>(function(){const d=document.getElementById('pres'),a=document.getElementById('abrir-pres');if(!d||!a)return;
 a.onclick=()=>{d.showModal();d.scrollTop=0;};document.getElementById('cerrar-pres').onclick=()=>d.close();
 d.addEventListener('click',e=>{if(e.target===d)d.close();});})();</script>`,
