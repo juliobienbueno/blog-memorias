@@ -1,3 +1,8 @@
+/* Letras del sitio (licencia SIL Open Font), servidas desde la carpeta fuentes */
+@font-face{font-family:"Old Standard TT";src:url(fuentes/old-standard-tt-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Old Standard TT";src:url(fuentes/old-standard-tt-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Libre Baskerville";src:url(fuentes/libre-baskerville-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Libre Baskerville";src:url(fuentes/libre-baskerville-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
 :root{
   --paper:#dcd8cc;--ink:#1b1a17;--stamp:#9c2a22;--grey:#6f6c61;--shadow:#1b1a17;--vig:rgba(90,80,50,.25);
 }

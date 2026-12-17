@@ -68,8 +68,10 @@ async function construir(opciones={}){
   const urlCol=c=>`columnas/${c.id}.html`;
   const presentacion=fs.existsSync(path.join(RAIZ,'presentacion.md'))?fs.readFileSync(path.join(RAIZ,'presentacion.md'),'utf8').replace(/\r\n?/g,'\n').trim():'';
 
-  const FUENTES=`<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital@0;1&family=Old+Standard+TT:wght@400;700&display=swap" rel="stylesheet">`;
+  // Letras del sitio: se sirven desde el mismo sitio (carpeta fuentes) y se piden apenas empieza
+  // a cargar la página, para que las tarjetas no se vean primero con otra letra y luego cambien.
+  const FUENTES=pre=>['old-standard-tt-700','libre-baskerville-400','libre-baskerville-400-italic']
+    .map(f=>`<link rel="preload" href="${pre}fuentes/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n');
   const ANALITICA=CFG.goatcounter?`<script data-goatcounter="https://${esc(CFG.goatcounter)}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`:'';
   // Imagen que muestran Google, WhatsApp y Facebook al compartir un enlace (la foto del autor o la de la presentación)
   const IMAGEN=URL_SITIO?(fs.existsSync(path.join(RAIZ,'plantilla','presentacion.jpg'))?`${URL_SITIO}/presentacion.jpg`:fs.existsSync(path.join(RAIZ,'plantilla','autor.jpg'))?`${URL_SITIO}/autor.jpg`:''):'';
@@ -102,7 +104,7 @@ ${canon?`<link rel="canonical" href="${esc(canon)}">\n<meta property="og:url" co
 ${tipo==='website'?'<meta property="og:type" content="website">':''}
 ${IMAGEN?`<meta property="og:image" content="${esc(IMAGEN)}">\n<meta name="twitter:card" content="summary_large_image">`:'<meta name="twitter:card" content="summary">'}
 ${portada&&CFG.googleVerificacion?`<meta name="google-site-verification" content="${esc(CFG.googleVerificacion)}">`:''}
-${FUENTES}
+${FUENTES(pre)}
 <link rel="icon" href="${pre}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${pre}estilos.css">
 ${extraHead}
@@ -129,6 +131,8 @@ ${scripts}
   const escribir=(ruta,html)=>fs.writeFileSync(path.join(SALIDA,ruta),html);
   fs.copyFileSync(path.join(RAIZ,'plantilla','estilos.css'),path.join(SALIDA,'estilos.css'));
   fs.copyFileSync(path.join(RAIZ,'plantilla','carrusel.js'),path.join(SALIDA,'carrusel.js'));
+  fs.mkdirSync(path.join(SALIDA,'fuentes'),{recursive:true});
+  for(const f of fs.readdirSync(path.join(RAIZ,'plantilla','fuentes')))fs.copyFileSync(path.join(RAIZ,'plantilla','fuentes',f),path.join(SALIDA,'fuentes',f));
   const fotoPres=fs.existsSync(path.join(RAIZ,'plantilla','presentacion.jpg'));
   if(fotoPres)fs.copyFileSync(path.join(RAIZ,'plantilla','presentacion.jpg'),path.join(SALIDA,'presentacion.jpg'));
   fs.writeFileSync(path.join(SALIDA,'favicon.svg'),ICONO_SVG(' xmlns="http://www.w3.org/2000/svg"'));
